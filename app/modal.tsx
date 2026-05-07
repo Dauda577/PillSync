@@ -21,9 +21,8 @@ import { useNotifications } from '@/components/notifications';
 // ── Types ─────────────────────────────────────────────────────────────────────
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
-type PillType = 'Capsule' | 'Tablet' | 'Liquid' | 'Injection';
+type PillType = 'Capsule' | 'Tablet';
 type FreqType = 'Once daily' | 'Twice daily' | '3x daily' | 'Custom';
-type DoseUnit = 'mg' | 'ml' | 'IU' | 'mcg';
 
 interface ContainerSlot {
   id: number;
@@ -39,8 +38,7 @@ interface FormState {
 
   // Step 2
   medName: string;
-  dosageAmt: string;
-  dosageUnit: DoseUnit;
+  dosageCount: string;
   pillType: PillType;
   pillCount: string;
   lowAlert: string;
@@ -65,11 +63,7 @@ const CONTAINERS: ContainerSlot[] = [
 const PILL_TYPES: { type: PillType; icon: IoniconName }[] = [
   { type: 'Capsule', icon: 'medical-outline' },
   { type: 'Tablet', icon: 'medkit-outline' },
-  { type: 'Liquid', icon: 'water-outline' },
-  { type: 'Injection', icon: 'bandage-outline' },
 ];
-
-const DOSE_UNITS: DoseUnit[] = ['mg', 'ml', 'IU', 'mcg'];
 const FREQUENCIES: FreqType[] = ['Once daily', 'Twice daily', '3x daily', 'Custom'];
 
 const DEFAULT_TIMES: Record<FreqType, string[]> = {
@@ -345,28 +339,14 @@ function Step2({ form, setForm, C }: { form: FormState; setForm: React.Dispatch<
       <Field label="Medication Name" value={form.medName} onChange={v => setForm(f => ({ ...f, medName: v }))} placeholder="e.g. Amoxicillin" C={C} />
 
       <SectionLabel text="Dosage" C={C} />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 2 }}>
-          <Field label="Amount" value={form.dosageAmt} onChange={v => setForm(f => ({ ...f, dosageAmt: v }))} placeholder="e.g. 500" keyboardType="numeric" C={C} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[fieldStyles.label, { color: C.textSecondary }]}>Unit</Text>
-          <View style={{ gap: 4 }}>
-            {DOSE_UNITS.map(u => (
-              <TouchableOpacity
-                key={u}
-                onPress={() => setForm(f => ({ ...f, dosageUnit: u }))}
-                style={[
-                  { paddingVertical: 6, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 0.5, alignItems: 'center' },
-                  { backgroundColor: form.dosageUnit === u ? C.accent : C.surfaceAlt, borderColor: form.dosageUnit === u ? C.accent : C.border },
-                ]}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '600', color: form.dosageUnit === u ? '#fff' : C.textSecondary }}>{u}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      </View>
+      <Field
+        label="Dosage Count"
+        value={form.dosageCount}
+        onChange={v => setForm(f => ({ ...f, dosageCount: v }))}
+        placeholder="e.g. 2"
+        keyboardType="numeric"
+        C={C}
+      />
 
       <SectionLabel text="Type" C={C} />
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: Spacing.md }}>
@@ -523,7 +503,7 @@ function Step4({ form, C, isDark }: { form: FormState; C: typeof Colors.light; i
         <Text style={[revStyles.sectionTitle, { color: C.text }]}>Medication</Text>
         <View style={revStyles.divider} />
         <ReviewRow label="Name" value={form.medName || '—'} C={C} />
-        <ReviewRow label="Dosage" value={`${form.dosageAmt || '—'} ${form.dosageUnit}`} C={C} />
+        <ReviewRow label="Dosage" value={`${form.dosageCount || '—'} doses`} C={C} />
         <ReviewRow label="Type" value={form.pillType} C={C} />
         <ReviewRow label="Stock" value={`${form.pillCount || '—'} pills`} C={C} />
         <ReviewRow label="Low Alert" value={`${form.lowAlert || '—'} pills remaining`} C={C} />
@@ -582,8 +562,7 @@ export default function AddMedicineModal() {
   const [form, setForm] = useState<FormState>({
     container: null,
     medName: '',
-    dosageAmt: '',
-    dosageUnit: 'mg',
+    dosageCount: '',
     pillType: 'Capsule',
     pillCount: '',
     lowAlert: '',
@@ -598,7 +577,7 @@ export default function AddMedicineModal() {
 
   function canAdvance() {
     if (step === 1) return form.container !== null;
-    if (step === 2) return form.medName.trim() !== '' && form.dosageAmt.trim() !== '' && form.pillCount.trim() !== '';
+    if (step === 2) return form.medName.trim() !== '' && form.dosageCount.trim() !== '' && form.pillCount.trim() !== '';
     if (step === 3) return form.startDate.trim() !== '';
     return true;
   }
