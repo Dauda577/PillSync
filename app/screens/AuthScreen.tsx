@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -14,19 +14,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import {
-    signUpWithEmail,
-    signInWithEmail,
-    signInWithGoogle,
-} from '@/lib/supabase';
+import { signUpWithEmail, signInWithEmail, signInWithGoogle } from '@/lib/supabase';
 
-// ── Tab type ──────────────────────────────────────────────────────────────────
 type Tab = 'login' | 'signup';
 
-// ── Input Row ─────────────────────────────────────────────────────────────────
+// ── Field ─────────────────────────────────────────────────────────────────────
+
 function Field({
     icon,
     placeholder,
@@ -63,11 +59,7 @@ function Field({
             />
             {secureTextEntry && (
                 <TouchableOpacity onPress={() => setSecure(p => !p)}>
-                    <Ionicons
-                        name={secure ? 'eye-off-outline' : 'eye-outline'}
-                        size={18}
-                        color={C.textMuted}
-                    />
+                    <Ionicons name={secure ? 'eye-off-outline' : 'eye-outline'} size={18} color={C.textMuted} />
                 </TouchableOpacity>
             )}
         </View>
@@ -75,12 +67,13 @@ function Field({
 }
 
 // ── Screen ────────────────────────────────────────────────────────────────────
+
 export default function AuthScreen() {
     const scheme = useColorScheme();
-    const isDark = scheme === 'dark';
-    const C = Colors[isDark ? 'dark' : 'light'];
+    const C = Colors[scheme === 'dark' ? 'dark' : 'light'];
     const insets = useSafeAreaInsets();
     const router = useRouter();
+    const params = useLocalSearchParams();
 
     const [tab, setTab] = useState<Tab>('login');
     const [loading, setLoading] = useState(false);
@@ -97,6 +90,11 @@ export default function AuthScreen() {
     const [weight, setWeight] = useState('');
     const [allergies, setAllergies] = useState('');
 
+    useEffect(() => {
+        if (params.tab === 'signup') setTab('signup');
+        else if (params.tab === 'login') setTab('login');
+    }, [params.tab]);
+
     // ── Handlers ──────────────────────────────────────────────────────────────
 
     async function handleLogin() {
@@ -107,7 +105,7 @@ export default function AuthScreen() {
         try {
             setLoading(true);
             await signInWithEmail(loginEmail.trim(), loginPassword);
-            router.replace('/(tabs)');
+            // _layout.tsx will detect session and redirect to /(tabs) automatically
         } catch (e: any) {
             Alert.alert('Login failed', e.message);
         } finally {
@@ -130,7 +128,7 @@ export default function AuthScreen() {
                 weightKg: weight ? parseFloat(weight) : null,
                 allergies: allergies.trim() || null,
             });
-            router.replace('/(tabs)');
+            // _layout.tsx will detect session and redirect to /(tabs) automatically
         } catch (e: any) {
             Alert.alert('Sign up failed', e.message);
         } finally {
@@ -151,6 +149,7 @@ export default function AuthScreen() {
     }
 
     // ── Render ────────────────────────────────────────────────────────────────
+
     return (
         <KeyboardAvoidingView
             style={{ flex: 1, backgroundColor: C.backgroundAlt }}
@@ -166,7 +165,7 @@ export default function AuthScreen() {
                 showsVerticalScrollIndicator={false}
                 bounces={false}
             >
-                {/* ── Logo / Brand ── */}
+                {/* Brand */}
                 <View style={styles.brand}>
                     <View style={[styles.logoCircle, { backgroundColor: C.accentLight }]}>
                         <Ionicons name="medical" size={28} color={C.accent} />
@@ -177,146 +176,73 @@ export default function AuthScreen() {
                     </Text>
                 </View>
 
-                {/* ── Tab toggle ── */}
+                {/* Tab toggle */}
                 <View style={[styles.tabWrap, { backgroundColor: C.surface, borderColor: C.border }]}>
                     {(['login', 'signup'] as Tab[]).map(t => (
                         <TouchableOpacity
                             key={t}
-                            style={[
-                                styles.tabBtn,
-                                tab === t && { backgroundColor: C.accent },
-                            ]}
+                            style={[styles.tabBtn, tab === t && { backgroundColor: C.accent }]}
                             onPress={() => setTab(t)}
                             activeOpacity={0.8}
                         >
-                            <Text
-                                style={[
-                                    styles.tabText,
-                                    { color: tab === t ? '#fff' : C.textSecondary },
-                                ]}
-                            >
+                            <Text style={[styles.tabText, { color: tab === t ? '#fff' : C.textSecondary }]}>
                                 {t === 'login' ? 'Log In' : 'Sign Up'}
                             </Text>
                         </TouchableOpacity>
                     ))}
                 </View>
 
-                {/* ── Form ── */}
+                {/* Form */}
                 <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
                     {tab === 'login' ? (
                         <>
-                            <Field
-                                icon="mail-outline"
-                                placeholder="Email"
-                                value={loginEmail}
-                                onChangeText={setLoginEmail}
-                                keyboardType="email-address"
-                                C={C}
-                            />
-                            <Field
-                                icon="lock-closed-outline"
-                                placeholder="Password"
-                                value={loginPassword}
-                                onChangeText={setLoginPassword}
-                                secureTextEntry
-                                C={C}
-                            />
+                            <Field icon="mail-outline" placeholder="Email" value={loginEmail} onChangeText={setLoginEmail} keyboardType="email-address" C={C} />
+                            <Field icon="lock-closed-outline" placeholder="Password" value={loginPassword} onChangeText={setLoginPassword} secureTextEntry C={C} />
                             <TouchableOpacity style={styles.forgotWrap}>
-                                <Text style={[styles.forgotText, { color: C.accent }]}>
-                                    Forgot password?
-                                </Text>
+                                <Text style={[styles.forgotText, { color: C.accent }]}>Forgot password?</Text>
                             </TouchableOpacity>
                         </>
                     ) : (
                         <>
-                            <Field
-                                icon="person-outline"
-                                placeholder="Full Name"
-                                value={fullName}
-                                onChangeText={setFullName}
-                                C={C}
-                            />
-                            <Field
-                                icon="mail-outline"
-                                placeholder="Email"
-                                value={signupEmail}
-                                onChangeText={setSignupEmail}
-                                keyboardType="email-address"
-                                C={C}
-                            />
-                            <Field
-                                icon="lock-closed-outline"
-                                placeholder="Password"
-                                value={signupPassword}
-                                onChangeText={setSignupPassword}
-                                secureTextEntry
-                                C={C}
-                            />
-                            <Field
-                                icon="calendar-outline"
-                                placeholder="Age"
-                                value={age}
-                                onChangeText={setAge}
-                                keyboardType="numeric"
-                                C={C}
-                            />
-                            <Field
-                                icon="barbell-outline"
-                                placeholder="Weight (kg)"
-                                value={weight}
-                                onChangeText={setWeight}
-                                keyboardType="numeric"
-                                C={C}
-                            />
-                            <Field
-                                icon="alert-circle-outline"
-                                placeholder="Allergies (optional)"
-                                value={allergies}
-                                onChangeText={setAllergies}
-                                C={C}
-                            />
+                            <Field icon="person-outline" placeholder="Full Name" value={fullName} onChangeText={setFullName} C={C} />
+                            <Field icon="mail-outline" placeholder="Email" value={signupEmail} onChangeText={setSignupEmail} keyboardType="email-address" C={C} />
+                            <Field icon="lock-closed-outline" placeholder="Password" value={signupPassword} onChangeText={setSignupPassword} secureTextEntry C={C} />
+                            <Field icon="calendar-outline" placeholder="Age" value={age} onChangeText={setAge} keyboardType="numeric" C={C} />
+                            <Field icon="barbell-outline" placeholder="Weight (kg)" value={weight} onChangeText={setWeight} keyboardType="numeric" C={C} />
+                            <Field icon="alert-circle-outline" placeholder="Allergies (optional)" value={allergies} onChangeText={setAllergies} C={C} />
                         </>
                     )}
 
-                    {/* Primary CTA */}
                     <TouchableOpacity
                         style={[styles.primaryBtn, { backgroundColor: C.accent }]}
                         onPress={tab === 'login' ? handleLogin : handleSignup}
                         activeOpacity={0.85}
                         disabled={loading}
                     >
-                        {loading ? (
-                            <ActivityIndicator color="#fff" />
-                        ) : (
-                            <Text style={styles.primaryBtnText}>
-                                {tab === 'login' ? 'Log In' : 'Create Account'}
-                            </Text>
-                        )}
+                        {loading
+                            ? <ActivityIndicator color="#fff" />
+                            : <Text style={styles.primaryBtnText}>{tab === 'login' ? 'Log In' : 'Create Account'}</Text>
+                        }
                     </TouchableOpacity>
 
-                    {/* Divider */}
                     <View style={styles.divider}>
                         <View style={[styles.dividerLine, { backgroundColor: C.border }]} />
                         <Text style={[styles.dividerText, { color: C.textMuted }]}>or</Text>
                         <View style={[styles.dividerLine, { backgroundColor: C.border }]} />
                     </View>
 
-                    {/* Google */}
                     <TouchableOpacity
                         style={[styles.googleBtn, { borderColor: C.border, backgroundColor: C.backgroundAlt }]}
                         onPress={handleGoogle}
                         activeOpacity={0.85}
                         disabled={loading}
                     >
-                        {/* Simple "G" text since we can't import SVG here */}
                         <Text style={styles.googleG}>G</Text>
-                        <Text style={[styles.googleBtnText, { color: C.text }]}>
-                            Continue with Google
-                        </Text>
+                        <Text style={[styles.googleBtnText, { color: C.text }]}>Continue with Google</Text>
                     </TouchableOpacity>
                 </View>
 
-                {/* ── Footer switch ── */}
+                {/* Footer switch */}
                 <View style={styles.switchRow}>
                     <Text style={[styles.switchText, { color: C.textSecondary }]}>
                         {tab === 'login' ? "Don't have an account?" : 'Already have an account?'}
@@ -333,137 +259,55 @@ export default function AuthScreen() {
 }
 
 // ── Styles ────────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-    scroll: {
-        paddingHorizontal: Spacing.md,
-    },
+    scroll: { paddingHorizontal: Spacing.md },
 
-    // Brand
-    brand: {
-        alignItems: 'center',
-        marginBottom: Spacing.xl,
-    },
+    brand: { alignItems: 'center', marginBottom: Spacing.xl },
     logoCircle: {
-        width: 64,
-        height: 64,
-        borderRadius: Radius.full,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: Spacing.sm,
+        width: 64, height: 64, borderRadius: Radius.full,
+        alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.sm,
     },
-    appName: {
-        fontSize: 28,
-        fontWeight: '800',
-        letterSpacing: -0.5,
-    },
-    tagline: {
-        fontSize: 14,
-        marginTop: 4,
-    },
+    appName: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+    tagline: { fontSize: 14, marginTop: 4 },
 
-    // Tab
     tabWrap: {
-        flexDirection: 'row',
-        borderRadius: Radius.full,
-        borderWidth: 0.5,
-        padding: 3,
-        marginBottom: Spacing.md,
+        flexDirection: 'row', borderRadius: Radius.full,
+        borderWidth: 0.5, padding: 3, marginBottom: Spacing.md,
     },
-    tabBtn: {
-        flex: 1,
-        paddingVertical: 10,
-        borderRadius: Radius.full,
-        alignItems: 'center',
-    },
-    tabText: {
-        fontSize: 14,
-        fontWeight: '600',
-    },
+    tabBtn: { flex: 1, paddingVertical: 10, borderRadius: Radius.full, alignItems: 'center' },
+    tabText: { fontSize: 14, fontWeight: '600' },
 
-    // Card
     card: {
-        borderRadius: Radius.xl,
-        borderWidth: 0.5,
-        padding: Spacing.md,
-        gap: 12,
-        marginBottom: Spacing.md,
+        borderRadius: Radius.xl, borderWidth: 0.5,
+        padding: Spacing.md, gap: 12, marginBottom: Spacing.md,
     },
 
-    // Field
     field: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderRadius: Radius.lg,
-        borderWidth: 0.5,
-        paddingHorizontal: 14,
-        paddingVertical: 13,
-        gap: 10,
+        flexDirection: 'row', alignItems: 'center', borderRadius: Radius.lg,
+        borderWidth: 0.5, paddingHorizontal: 14, paddingVertical: 13, gap: 10,
     },
-    fieldIcon: {
-        width: 20,
-    },
-    fieldInput: {
-        flex: 1,
-        fontSize: 15,
-    },
+    fieldIcon: { width: 20 },
+    fieldInput: { flex: 1, fontSize: 15 },
 
-    // Forgot
     forgotWrap: { alignSelf: 'flex-end', marginTop: -4 },
     forgotText: { fontSize: 13, fontWeight: '500' },
 
-    // Primary button
-    primaryBtn: {
-        borderRadius: Radius.lg,
-        paddingVertical: 15,
-        alignItems: 'center',
-        marginTop: 4,
-    },
-    primaryBtnText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '700',
-    },
+    primaryBtn: { borderRadius: Radius.lg, paddingVertical: 15, alignItems: 'center', marginTop: 4 },
+    primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 
-    // Divider
-    divider: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-    },
-    dividerLine: {
-        flex: 1,
-        height: 0.5,
-    },
-    dividerText: {
-        fontSize: 13,
-    },
+    divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    dividerLine: { flex: 1, height: 0.5 },
+    dividerText: { fontSize: 13 },
 
-    // Google button
     googleBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: Radius.lg,
-        borderWidth: 0.5,
-        paddingVertical: 13,
-        gap: 10,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+        borderRadius: Radius.lg, borderWidth: 0.5, paddingVertical: 13, gap: 10,
     },
-    googleG: {
-        fontSize: 18,
-        fontWeight: '800',
-        color: '#4285F4',
-    },
-    googleBtnText: {
-        fontSize: 15,
-        fontWeight: '600',
-    },
+    googleG: { fontSize: 18, fontWeight: '800', color: '#4285F4' },
+    googleBtnText: { fontSize: 15, fontWeight: '600' },
 
-    // Switch
-    switchRow: {
-        flexDirection: 'row',
-        justifyContent: 'center',
-        marginTop: Spacing.sm,
-    },
+    switchRow: { flexDirection: 'row', justifyContent: 'center', marginTop: Spacing.sm },
     switchText: { fontSize: 14 },
     switchLink: { fontSize: 14, fontWeight: '600' },
 });
